@@ -1,9 +1,9 @@
 // ==UserScript==
-// @name         Zhihu enhancement (fork)
+// @name         Zhihu enhancement
 // @name:zh-CN   知乎增强（自用）
 // @name:zh-TW   知乎增強（自用）
 // @name:ru      Улучшение Zhihu (fork)
-// @version      2.3.32
+// @version      2.3.32.1
 // @author       X.I.U
 // @description  A more personalized Zhihu experience~
 // @description:zh-CN  移除登录弹窗、屏蔽指定类别（视频、盐选、文章、想法、关注[赞同/关注了XX]等）、屏蔽低赞/低评、屏蔽用户、屏蔽关键词、默认收起回答、快捷收起回答/评论（左键两侧）、快捷回到顶部（右键两侧）、区分问题文章、移除高亮链接、净化搜索热门、净化标题消息、展开问题描述、显示问题作者、默认高清原图（无水印）、置顶显示时间、完整问题时间、直达问题按钮、默认站外直链...
@@ -25,12 +25,15 @@
 // @sandbox      JavaScript
 // @license      GPL-3.0 License
 // @run-at       document-end
-// @namespace    local.userscripts
-// @homepageURL  https://github.com/XIU2/UserScript
+// @namespace    https://greasyfork.org/scripts/4122051
+// @homepageURL  https://github.com/NewSunH/userscripts
+// @supportURL   https://github.com/NewSunH/userscripts/issues
+// @updateURL    https://raw.githubusercontent.com/NewSunH/userscripts/main/Zhihu-Enhanced.user.js
+// @downloadURL  https://raw.githubusercontent.com/NewSunH/userscripts/main/Zhihu-Enhanced.user.js
 // ==/UserScript==
 
 // Fork 自 X.I.U 的 https://github.com/XIU2/UserScript/blob/8ef9d3eb59974a9341ebf1b76a5f655ad266ec23/Zhihu-Enhanced.user.js
-// 2026-12-20 使用独立的脚本名和命名空间。
+// 2026-12-20 保留原版安装标识，改由 NewSunH/userscripts 更新并接收反馈。
 
 'use strict';
 var menu_ALL = [
@@ -102,7 +105,7 @@ function registerMenuCommand() {
             menu_ID[i] = GM_registerMenuCommand(`${menu_ALL[i][3]?'✅':'❌'} ${menu_ALL[i][1]}`, function(){menu_switch(`${menu_ALL[i][3]}`,`${menu_ALL[i][0]}`,`${menu_ALL[i][2]}`)});
         }
     }
-    menu_ID[menu_ID.length] = GM_registerMenuCommand('💬 反馈 & 建议', function () {window.GM_openInTab('https://github.com/XIU2/UserScript#xiu2userscript', {active: true,insert: true,setParent: true});window.GM_openInTab('https://greasyfork.org/zh-CN/scripts/419081/feedback', {active: true,insert: true,setParent: true});});
+    menu_ID[menu_ID.length] = GM_registerMenuCommand('💬 反馈 & 建议', function () {window.GM_openInTab('https://github.com/NewSunH/userscripts/issues', {active: true,insert: true,setParent: true});});
 }
 
 

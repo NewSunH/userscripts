@@ -1,10 +1,14 @@
 # Userscripts
 
-这两个脚本 fork 自 X.I.U 的 [XIU2/UserScript](https://github.com/XIU2/UserScript/tree/8ef9d3eb59974a9341ebf1b76a5f655ad266ec23)，沿用 [GPL-3.0](./LICENSE) 许可证。
+个人维护的知乎用户脚本，fork 自 X.I.U 的 [XIU2/UserScript](https://github.com/XIU2/UserScript/tree/8ef9d3eb59974a9341ebf1b76a5f655ad266ec23)，沿用 [GPL-3.0](./LICENSE) 许可证。
 
-| 脚本 | 上游版本 |
-| --- | --- |
-| [知乎美化](./Zhihu-Beautification.user.js) | 1.5.24 |
-| [知乎增强](./Zhihu-Enhanced.user.js) | 2.3.32 |
+| 脚本 | 安装与更新 | 上游版本 |
+| --- | --- | --- |
+| [知乎美化](./Zhihu-Beautification.user.js) | [安装知乎美化](https://raw.githubusercontent.com/NewSunH/userscripts/main/Zhihu-Beautification.user.js) | 1.5.24 |
+| [知乎增强](./Zhihu-Enhanced.user.js) | [安装知乎增强](https://raw.githubusercontent.com/NewSunH/userscripts/main/Zhihu-Enhanced.user.js) | 2.3.32 |
 
-在 Violentmonkey 中分别新建脚本，粘贴对应文件的全部内容并保存。自用版与原版的设置独立，试用时请停用对应的原版，避免重复执行。
+## 从原版切换
+
+两个脚本沿用原版的 `@name` 和 `@namespace`。在安装了 Violentmonkey 的浏览器中，分别打开上面的安装链接，确认更新后刷新知乎。无需先卸载原版，已有脚本设置会保留。如果管理器提示新建脚本，请先核对旧版的名称和命名空间，避免同时运行两份。
+
+安装后，脚本管理器会根据自动更新设置从本仓库的 `main` 分支检查新版本。手动更新也可以使用上面的链接。

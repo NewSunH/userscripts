@@ -1,6 +1,7 @@
 // ==UserScript==
-// @name         知乎美化（自用）
-// @version      1.5.24.1
+// @name         知乎美化
+// @name:zh-CN   知乎美化（自用）
+// @version      1.5.24.2
 // @author       X.I.U
 // @description  宽屏显示、暗黑模式（4种）、暗黑模式跟随浏览器、屏蔽首页活动广告、隐藏文章开头大图、调整图片最大高度、向下翻时自动隐藏顶栏
 // @match        *://www.zhihu.com/*
@@ -17,12 +18,15 @@
 // @sandbox      JavaScript
 // @license      GPL-3.0 License
 // @run-at       document-start
-// @namespace    local.userscripts
-// @homepageURL  https://github.com/XIU2/UserScript
+// @namespace    https://greasyfork.org/scripts/412212
+// @homepageURL  https://github.com/NewSunH/userscripts
+// @supportURL   https://github.com/NewSunH/userscripts/issues
+// @updateURL    https://raw.githubusercontent.com/NewSunH/userscripts/main/Zhihu-Beautification.user.js
+// @downloadURL  https://raw.githubusercontent.com/NewSunH/userscripts/main/Zhihu-Beautification.user.js
 // ==/UserScript==
 
 // Fork 自 X.I.U 的 https://github.com/XIU2/UserScript/blob/8ef9d3eb59974a9341ebf1b76a5f655ad266ec23/Zhihu-Beautification.user.js
-// 2026-12-20 独立安装，沿用自用显示设置，适配知乎新版宽屏布局和站内跳转。
+// 2026-12-20 适配新版宽屏和站内跳转，保留原版安装标识，改由 NewSunH/userscripts 更新。
 
 (function() {
     'use strict';
@@ -74,7 +78,7 @@
                 menu_ID[i] = GM_registerMenuCommand(`${menu_ALL[i][3]?'✅':'❌'} ${menu_ALL[i][1]}`, function(){menu_switch(`${menu_ALL[i][3]}`,`${menu_ALL[i][0]}`,`${menu_ALL[i][2]}`)});
             }
         }
-        menu_ID[menu_ID.length] = GM_registerMenuCommand('💬 反馈 & 建议', function () {window.GM_openInTab('https://github.com/XIU2/UserScript#xiu2userscript', {active: true,insert: true,setParent: true});window.GM_openInTab('https://greasyfork.org/zh-CN/scripts/412212/feedback', {active: true,insert: true,setParent: true});});
+        menu_ID[menu_ID.length] = GM_registerMenuCommand('💬 反馈 & 建议', function () {window.GM_openInTab('https://github.com/NewSunH/userscripts/issues', {active: true,insert: true,setParent: true});});
     }
 
     // 切换暗黑模式
