@@ -3,8 +3,8 @@
 // @name:zh-CN   知乎增强（自用）
 // @name:zh-TW   知乎增強（自用）
 // @name:ru      Улучшение Zhihu (fork)
-// @version      2.3.32.2
-// @author       X.I.U
+// @version      2.3.32.3
+// @author       NewSunH
 // @description  A more personalized Zhihu experience~
 // @description:zh-CN  移除登录弹窗、屏蔽指定类别（视频、盐选、文章、想法、关注[赞同/关注了XX]等）、屏蔽低赞/低评、屏蔽用户、屏蔽关键词、默认收起回答、快捷收起回答/评论（左键两侧）、快捷回到顶部（右键两侧）、区分问题文章、移除高亮链接、净化搜索热门、净化标题消息、展开问题描述、显示问题作者、默认高清原图（无水印）、置顶显示时间、完整问题时间、直达问题按钮、默认站外直链...
 // @description:zh-TW  移除登錄彈窗、屏蔽指定類別（視頻、鹽選、文章、想法、關注[贊同/關注了XX]等）、屏蔽低贊/低評、屏蔽用戶、屏蔽關鍵詞、默認收起回答、快捷收起回答/評論、快捷回到頂部、區分問題文章、移除高亮鏈接、默認高清原圖（無水印）、默認站外直鏈...
@@ -25,7 +25,7 @@
 // @sandbox      JavaScript
 // @license      GPL-3.0 License
 // @run-at       document-end
-// @namespace    https://greasyfork.org/scripts/4122051
+// @namespace    NewSunH
 // @homepageURL  https://github.com/NewSunH/userscripts
 // @supportURL   https://github.com/NewSunH/userscripts/issues
 // @updateURL    https://raw.githubusercontent.com/NewSunH/userscripts/main/Zhihu-Enhanced.user.js
@@ -33,8 +33,9 @@
 // ==/UserScript==
 
 // Fork 自 X.I.U 的 https://github.com/XIU2/UserScript/blob/8ef9d3eb59974a9341ebf1b76a5f655ad266ec23/Zhihu-Enhanced.user.js
-// 2026-12-20 保留原版安装标识，改由 NewSunH/userscripts 更新并接收反馈。
+// 2026-12-20 改由 NewSunH/userscripts 更新并接收反馈。
 // 2026-12-20 适配新版知乎两侧空白区域和窄屏收起按钮，支持站内跳转。
+// 2026-12-20 作者和命名空间改为 NewSunH，由 NewSunH 独立维护此 fork。
 
 'use strict';
 var menu_ALL = [

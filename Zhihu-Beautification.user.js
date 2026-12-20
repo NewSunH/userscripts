@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         知乎美化
 // @name:zh-CN   知乎美化（自用）
-// @version      1.5.27
-// @author       X.I.U
+// @version      1.5.28
+// @author       NewSunH
 // @description  宽屏显示、暗黑模式（4种）、暗黑模式跟随浏览器、隐藏看山浮窗和左侧导航、屏蔽首页活动广告、隐藏文章开头大图、调整图片最大高度、向下翻时自动隐藏顶栏
 // @match        *://www.zhihu.com/*
 // @match        *://zhuanlan.zhihu.com/*
@@ -18,7 +18,7 @@
 // @sandbox      JavaScript
 // @license      GPL-3.0 License
 // @run-at       document-start
-// @namespace    https://greasyfork.org/scripts/412212
+// @namespace    NewSunH
 // @homepageURL  https://github.com/NewSunH/userscripts
 // @supportURL   https://github.com/NewSunH/userscripts/issues
 // @updateURL    https://raw.githubusercontent.com/NewSunH/userscripts/main/Zhihu-Beautification.user.js
@@ -26,10 +26,11 @@
 // ==/UserScript==
 
 // Fork 自 X.I.U 的 https://github.com/XIU2/UserScript/blob/8ef9d3eb59974a9341ebf1b76a5f655ad266ec23/Zhihu-Beautification.user.js
-// 2026-12-20 适配新版宽屏和站内跳转，保留原版安装标识，改由 NewSunH/userscripts 更新。
+// 2026-12-20 适配新版宽屏和站内跳转，改由 NewSunH/userscripts 更新。
 // 2026-12-20 宽屏改为按窗口比例调整，修复首页卡片与操作栏的间距。
 // 2026-12-20 统一回答和专栏的阅读样式，适配专栏新版正文容器。
 // 2026-12-20 新增看山浮窗和左侧导航显示开关，默认均关闭。
+// 2026-12-20 作者和命名空间改为 NewSunH，由 NewSunH 独立维护此 fork。
 
 (function() {
     'use strict';
