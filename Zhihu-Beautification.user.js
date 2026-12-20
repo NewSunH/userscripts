@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         知乎美化
 // @name:zh-CN   知乎美化（自用）
-// @version      1.5.29
+// @version      1.5.30
 // @author       NewSunH
 // @description  宽屏显示、暗黑模式（4种）、暗黑模式跟随浏览器、隐藏看山浮窗和左侧导航、屏蔽首页、回答页和文章页广告、隐藏文章开头大图、调整图片最大高度、向下翻时自动隐藏顶栏
 // @match        *://www.zhihu.com/*
@@ -32,6 +32,7 @@
 // 2026-12-20 新增看山浮窗和左侧导航显示开关，默认均关闭。
 // 2026-12-20 作者和命名空间改为 NewSunH，由 NewSunH 独立维护此 fork。
 // 2026-12-20 调亮新版顶栏、问题话题和评论输入区，隐藏回答与文章下方的推广卡片。
+// 2026-12-20 修复新版问题页话题仍为黑底白字的问题，配色跟随未选中的赞同按钮。
 
 (function() {
     'use strict';
@@ -463,15 +464,14 @@ html[data-theme=dark] .LeanAppHeaderBar,
 html[data-theme=dark] .Comments-container > div > div:has(.InputLike, [contenteditable="true"], textarea) {
     background-color: var(--zh-read-card, #2d333b) !important;
 }
-/* 仅调整问题标题上方的话题，不影响编辑器、用户名等其他标签。 */
-html[data-theme=dark] .QuestionHeader-topics .Tag {
-    background-color: #354150 !important;
-    color: #c1d4e9 !important;
+/* 新版问题头没有 QuestionHeader-topics。按赞同按钮所在卡片的底色混合，抵消页底色差。 */
+html[data-theme=dark] :is(.QuestionHeader-topics .Tag, [data-zop-question] .Tag:has(.TopicLink)) {
+    --zh-topic-tint: 10%;
+    background-color: color-mix(in srgb, var(--GBL01A, #558eff) var(--zh-topic-tint), var(--zh-read-card, #2d333b)) !important;
+    &:is(:hover, :focus-within) {--zh-topic-tint: 15%;}
+    /* .Tag 与 .VoteButton 共用下方的蓝色，覆盖新版话题链接单独指定的白色。 */
+    & .TopicLink {color: inherit !important;}
 }
-html[data-theme=dark] .QuestionHeader-topics .Tag:is(:hover, :focus-within) {
-    background-color: #42546a !important;
-}
-html[data-theme=dark] .QuestionHeader-topics .Tag .TopicLink {color: inherit !important;}
 /* 背景颜色 - 问题 */
 html[data-theme=dark] .AppHeader, html[data-theme=dark] .QuestionHeader, html[data-theme=dark] .QuestionHeader-footer, html[data-theme=dark] .EmoticonsFooter-item--selected, html[data-theme=dark] .Card, html[data-theme=dark] .Question-mainColumn .Card .Sticky.is-bottom, html[data-theme=dark] .ContentItem-actions, html[data-theme=dark] .MoreAnswers .List-headerText, html[data-theme=dark] .CommentsV2-withPagination, html[data-theme=dark] .Topbar, html[data-theme=dark] .CommentsV2-footer, html[data-theme=dark] .CommentEditorV2-inputWrap--active, html[data-theme=dark] .InputLike, html[data-theme=dark] .InputLike + div div, html[data-theme=dark] .Popover-content, html[data-theme=dark] .Notifications-footer, html[data-theme=dark] .Messages-footer, html[data-theme=dark] .Modal-inner, html[data-theme=dark] .Emoticons, html[data-theme=dark] .EmoticonsFooter, html[data-theme=dark] .SearchTabs, html[data-theme=dark] .Popover-arrow:after, html[data-theme=dark] .CommentEditorV2-inputWrap, html[data-theme=dark] .ProfileHeader-wrapper, html[data-theme=dark] .UserCover, html[data-theme=dark] .AnswerForm-footer, html[data-theme=dark] .Editable-toolbar, html[data-theme=dark] .AnswerForm-fullscreenContent .Editable-toolbar, html[data-theme=dark] .KfeCollection-PcCollegeCard-wrapper, html[data-theme=dark] .KfeCollection-PcCollegeCard-root, html[data-theme=dark] .HotItem, html[data-theme=dark] .HotList, html[data-theme=dark] .HotListNavEditPad, html[data-theme=dark] .QuestionWaiting-typesTopper, html[data-theme=dark] .QuestionWaiting-types, html[data-theme=dark] .PostItem, html[data-theme=dark] .ClubSideBar section, html[data-theme=dark] .SearchSubTabs, html[data-theme=dark] .Club-SearchPosts-Content, html[data-theme=dark] .Club-content, html[data-theme=dark] .ClubJoinOrCheckinButton, html[data-theme=dark] .ClubEdit, html[data-theme=dark] .CornerButton, html[data-theme=dark] .Notifications-Section-header, html[data-theme=dark] .NotificationList, .NotificationList-Item.NotificationList-Item:after, .NotificationList-DateSplit.NotificationList-DateSplit:after, html[data-theme=dark] .Chat, .ChatUserListItem:after, .ChatListGroup-SectionTitle--bottomBorder:after, html[data-theme=dark] .ActionMenu, .ChatSideBar-Search--active, html[data-theme=dark] .ChatSideBar-Search-ResultListWrap, html[data-theme=dark] .QuestionMainDivider-inner, html[data-theme=dark] .Topic-bar, html[data-theme=dark] .AnnotationTag, html[data-theme=dark] .HoverCard, html[data-theme=dark] .HoverCard-loading, html[data-theme=dark] .ExploreSpecialCard, html[data-theme=dark] .ExploreHomePage-ContentSection-moreButton a, html[data-theme=dark] .ExploreRoundtableCard, html[data-theme=dark] .ExploreCollectionCard, html[data-theme=dark] .ExploreColumnCard, html[data-theme=dark] .RichText .lazy[data-lazy-status], html[data-theme=dark] #TopstoryContent > div:first-child, html[data-theme=dark] .Topstory-newUserFollowCountPanel, html[data-theme=dark] .AnswerForm-fullscreenContent .RichText, html[data-theme=dark] .Club-Search-Content, html[data-theme=dark] .WriteIndexLayout .Sticky {background: #2D333B !important;}
 html[data-theme=dark] .CommentListV2-header-divider, html[data-theme=dark] .CommentsV2-openComment-divider, html[data-theme=dark] .AnswerForm-fullscreenScroller, html[data-theme=dark] .HotListNav-item, html[data-theme=dark] .AutoInviteItem-wrapper--desktop, html[data-theme=dark] .ExploreSpecialCard-contentTag, html[data-theme=dark] .ExploreCollectionCard-contentTypeTag, html[data-theme=dark] .Reward-TipjarDialog-tagLine, html[data-theme=dark] .AnswerForm-footer.useNewEditorSetting > div, html[data-theme=dark] .AnswerForm-fullscreenContent > div:first-child, html[data-theme=dark] .Editable-toolbar button:hover, html[data-theme=dark] .AuthorInfo.AnswerAdd-info + div {background-color: #222933 !important;}
