@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         知乎美化（自用）
-// @version      1.5.24
+// @version      1.5.24.1
 // @author       X.I.U
 // @description  宽屏显示、暗黑模式（4种）、暗黑模式跟随浏览器、屏蔽首页活动广告、隐藏文章开头大图、调整图片最大高度、向下翻时自动隐藏顶栏
 // @match        *://www.zhihu.com/*
@@ -22,24 +22,25 @@
 // ==/UserScript==
 
 // Fork 自 X.I.U 的 https://github.com/XIU2/UserScript/blob/8ef9d3eb59974a9341ebf1b76a5f655ad266ec23/Zhihu-Beautification.user.js
-// 2026-12-20 使用独立的脚本名和命名空间。
+// 2026-12-20 独立安装，沿用自用显示设置，适配知乎新版宽屏布局和站内跳转。
 
 (function() {
     'use strict';
+    const defaultWidth = 1500;
     var menu_ALL = [
         ['menu_widescreenDisplay', '宽屏显示', '勾选 = 该页面开启宽屏显示（刷新后查看效果）', ''],
         ['menu_widescreenDisplayIndex', '首页', '宽屏显示', true],
         ['menu_widescreenDisplayQuestion', '问题页', '宽屏显示', true],
         ['menu_widescreenDisplaySearch', '搜索页、话题页', '宽屏显示', true],
         ['menu_widescreenDisplayCollection', '收藏页', '宽屏显示', true],
-        ['menu_widescreenDisplayPost', '文章页(暂不可用)', '宽屏显示', false],
-        ['menu_widescreenDisplayPeople', '用户主页', '用户主页', false],
-        ['menu_widescreenDisplayWidth', '宽屏宽度', '宽屏宽度 (默认 1000)', '1000'],
+        ['menu_widescreenDisplayPost', '文章页(暂不可用)', '宽屏显示', true],
+        ['menu_widescreenDisplayPeople', '用户主页', '用户主页', true],
+        ['menu_widescreenDisplayWidth', '宽屏宽度', `宽屏宽度 (默认 ${defaultWidth})`, String(defaultWidth)],
         ['menu_darkMode', '暗黑模式', '暗黑模式', true],
         ['menu_darkModeType', '暗黑模式切换（1~4）', '暗黑模式切换', 1],
-        ['menu_darkModeAuto', '暗黑模式跟随浏览器', '暗黑模式跟随浏览器', false],
+        ['menu_darkModeAuto', '暗黑模式跟随浏览器', '暗黑模式跟随浏览器', true],
         ['menu_picHeight', '调整图片最大高度', '调整图片最大高度', true],
-        ['menu_postimg', '隐藏文章开头大图', '隐藏文章开头大图', true],
+        ['menu_postimg', '隐藏文章开头大图', '隐藏文章开头大图', false],
         ['menu_hideTitle', '向下翻时自动隐藏顶栏', '向下翻时自动隐藏顶栏', true]
     ], menu_ID = [];
     for (let i=0;i<menu_ALL.length;i++){ // 如果读取到的值为 null 就写入默认值
@@ -48,9 +49,7 @@
     registerMenuCommand();
     if (window.onurlchange === undefined) {addUrlChangeEvent();} // Tampermonkey v4.11 版本添加的 onurlchange 事件 grant，可以监控 pjax 等网页的 URL 变化
     addStyle();
-    window.addEventListener('urlchange', function(){ // 网页 URL 动态变化后再次执行（针对在任何页面搜索时）
-        if (menu_value('menu_widescreenDisplaySearch') && (location.pathname === '/search' || location.pathname.indexOf('/club/') > -1 || location.pathname.indexOf('/topic/') > -1)) {addStyle()};
-    })
+    window.addEventListener('urlchange', addStyle);
     // 向下翻时自动隐藏顶栏
     if (menu_value('menu_hideTitle')) setTimeout(hideTitle, 2000);
 
@@ -191,6 +190,16 @@
 
     // 添加样式
     function addStyle() {
+        if (!document.documentElement) {
+            const observer = new MutationObserver(() => {
+                if (!document.documentElement) return;
+                observer.disconnect();
+                addStyle();
+            });
+            observer.observe(document, {childList: true});
+            return;
+        }
+        const width = Number(GM_getValue('menu_widescreenDisplayWidth')) || defaultWidth;
         let style = `/* 屏蔽登录提示（问题页中间的元素） */
 .Question-mainColumnLogin {display: none !important;}
 /* 屏蔽回答页/首页广告 */
@@ -217,47 +226,56 @@ html[data-theme="light"] .Button--primary.Button--blue {color: #fff !important;b
 html[data-theme=light] .AppHeader-notifications:not([aria-label=通知])>div:first-of-type, html[data-theme=light] .AppHeader-messages:not([aria-label=私信])>div:first-of-type {color: #ffffff !important;border: 2px solid #ffffff !important;}
 
             `,
+            style_wide = `/* 新版布局由外框、主栏、固定操作栏共用这些变量。 */
+:root {
+    --zhihu-wide-limit: min(${width}px, 100vw - 48px);
+    --container-main-column-width: var(--zhihu-wide-limit) !important;
+    --container-width: calc(var(--zhihu-wide-limit) + 2 * var(--container-main-column-padding-x, 0px)) !important;
+    --container-gap: 0px !important;
+    --right-sidebar-width: 0px !important;
+}
+/* 新版左侧导航和两侧各 40px 的安全区要保留，另预留滚动条。 */
+:root:has(aside[data-tshape-right-sidebar]) {
+    --container-main-column-padding-x: 16px !important;
+    --zhihu-wide-limit: min(${width}px, 100vw - var(--sidenav-width, 0px) - 96px - 2 * var(--container-main-column-padding-x));
+    --tshape-page-min-width: 0px !important;
+}
+[data-tshape-right-sidebar], [data-za-detail-view-path-module="RightSideBar"] {display: none !important;}
+`,
             style_widescreenDisplayIndex = `/* 宽屏显示 - 首页 */
-.Topstory-mainColumn, .QuestionWaiting-mainColumn {width: inherit !important;}
-.Topstory-mainColumn~div,[data-za-detail-view-path-module="RightSideBar"] {display: none !important;}
-.Topstory-container {width: ${GM_getValue('menu_widescreenDisplayWidth')}px;}
-@media only screen and (max-width: ${Number(GM_getValue('menu_widescreenDisplayWidth'))+50}px) {.Topstory-container {width: 97% !important;}}
+.Topstory-container {width: var(--container-width) !important; margin-inline: auto !important; padding-inline: 0 !important;}
+.Topstory-mainColumn, .QuestionWaiting-mainColumn {box-sizing: border-box; width: 100% !important; margin-right: 0 !important;}
+.Topstory-mainColumn ~ .GlobalSideBar {display: none !important;}
 `,
             style_widescreenDisplayQuestion = `/* 宽屏显示 - 问题页 */
-.QuestionWaiting-mainColumn {width: inherit !important;}
-.Question-mainColumn+div,[data-za-detail-view-path-module="RightSideBar"], .Question-sideColumn, .GlobalSideBar {display: none !important;}
-.QuestionWaiting-mainColumn {margin-right: 0 !important;}
-.Question-mainColumn, .ListShortcut {width: ${GM_getValue('menu_widescreenDisplayWidth')}px; margin: auto!important;}
-@media only screen and (max-width: ${Number(GM_getValue('menu_widescreenDisplayWidth'))+50}px) {.Question-mainColumn, .ListShortcut {width: auto !important;}}
-@media only screen and (max-width: ${GM_getValue('menu_widescreenDisplayWidth')-100}px) {.Question-mainColumn, .ListShortcut {width: 98.5% !important;}}
+.Question-sideColumn, .GlobalSideBar {display: none !important;}
+.Question-main, .QuestionWaiting-mainColumn, .Question-mainColumn, .QuestionPage .ListShortcut {
+    width: var(--container-main-column-width) !important;
+    max-width: 100%;
+    margin-inline: auto !important;
+}
 .AuthorInfo {max-width: 100% !important;}
 `,
             style_widescreenDisplaySearch = `/* 宽屏显示 - 搜索页 */
-.SearchMain, .App-main>[data-za-detail-view-path-module=TopicItem]>div:first-child {width: inherit !important;}
-.SearchMain+div,  .App-main>[data-za-detail-view-path-module=TopicItem]>div:not(:first-child) {display: none !important;}
-.Search-container, .App-main>[data-za-detail-view-path-module=TopicItem] {width: ${GM_getValue('menu_widescreenDisplayWidth')}px;}
-@media only screen and (max-width: ${Number(GM_getValue('menu_widescreenDisplayWidth'))+50}px) {.Search-container, .App-main>[data-za-detail-view-path-module=TopicItem] {width: 97.5% !important;}}
+.SearchMain, .App-main>[data-za-detail-view-path-module=TopicItem]>div:first-child {width: 100% !important;}
+.SearchMain+div, .App-main>[data-za-detail-view-path-module=TopicItem]>div:not(:first-child) {display: none !important;}
+.Search-container, .App-main>[data-za-detail-view-path-module=TopicItem] {width: var(--container-main-column-width) !important; margin-inline: auto !important;}
 `,
             style_widescreenDisplayCollection = `/* 宽屏显示 - 收藏页 */
-.CollectionsDetailPage-mainColumn {width: inherit !important;}
+.CollectionsDetailPage-mainColumn {width: 100% !important;}
 .CollectionsDetailPage-mainColumn+div {display: none !important;}
-.CollectionsDetailPage {width: ${GM_getValue('menu_widescreenDisplayWidth')}px;}
-@media only screen and (max-width: ${Number(GM_getValue('menu_widescreenDisplayWidth'))+50}px) {.CollectionsDetailPage {width: 98.5% !important;}}
+.CollectionsDetailPage {width: var(--container-main-column-width) !important;}
 `,
             style_widescreenDisplayPost = `/* 宽屏显示 - 文章页 */
 .Post-content {min-width: auto !important;}
 .Post-SideActions {left: calc(10vw) !important;}
 .Post-Row-Content-right {display: none !important;}
-.Post-Row-Content, .Post-Row-Content-left, .RichContent-actions {width: ${GM_getValue('menu_widescreenDisplayWidth')}px !important;}
-@media only screen and (max-width: ${Number(GM_getValue('menu_widescreenDisplayWidth'))+50}px) {.Post-Row-Content, .Post-Row-Content-left, .RichContent-actions {width: auto !important;}}
-@media only screen and (max-width: ${GM_getValue('menu_widescreenDisplayWidth')-100}px) {.Post-Row-Content, .Post-Row-Content-left, .RichContent-actions {width: 98% !important;}}
+.Post-Row-Content, .Post-Row-Content-left, .RichContent-actions {width: var(--container-main-column-width) !important;}
 `,
             style_widescreenDisplayPeople = `/* 宽屏显示 - 用户主页 */
-.Profile-mainColumn {width: inherit !important;}
+.Profile-mainColumn {width: 100% !important;}
 .Profile-mainColumn+div,[data-za-module="RightSideBar"],.Profile-sideColumn {display: none !important;}
-.Profile-main, #ProfileHeader {width: ${GM_getValue('menu_widescreenDisplayWidth')}px !important;}
-@media only screen and (max-width: ${Number(GM_getValue('menu_widescreenDisplayWidth'))+50}px) {.Profile-main, #ProfileHeader {width: auto !important;}}
-@media only screen and (max-width: ${GM_getValue('menu_widescreenDisplayWidth')-100}px) {.Profile-main, #ProfileHeader {width: 98.5% !important;}}
+.Profile-main, #ProfileHeader {width: var(--container-main-column-width) !important;}
 `,
             style_2 = `/* 隐藏在各列表中查看文章时开头显示的大图，不影响文章、专栏页面 */
 .RichContent img.ArticleItem-image {display: none !important;}
@@ -423,10 +441,6 @@ html {filter: brightness(65%) sepia(30%) !important;}
              style_darkMode_4_firefox = `/* 暗黑模式（方案 4） */
 html {filter: brightness(65%) sepia(30%) !important; background-image: url();}
 `
-        let style_Add = document.createElement('style');
-
-
-
         // 如果开启了 [暗黑模式]
         if (menu_value('menu_darkMode')) {
             // firefox 浏览器
@@ -480,54 +494,42 @@ html {filter: brightness(65%) sepia(30%) !important; background-image: url();}
             }
         }
 
-        if (location.pathname === '/' || location.pathname === '/hot' || location.pathname === '/follow') style += style_index;
-        if (menu_value('menu_darkMode') && menu_value('menu_darkModeType') === 1 && (location.pathname.indexOf('/special/') > -1 || location.pathname.indexOf('/pub/') > -1)) style += style_darkMode_2 + 'video {filter: invert(1) !important;}';
+        const path = location.pathname;
+        const home = location.hostname === 'www.zhihu.com' && ['/', '/index', '/hot', '/follow'].includes(path);
+        if (home) style += style_index;
+        if (menu_value('menu_darkMode') && menu_value('menu_darkModeType') === 1 && (path.startsWith('/special/') || path.startsWith('/pub/'))) style += style_darkMode_2 + 'video {filter: invert(1) !important;}';
 
-        // 宽屏显示
-        if (menu_value('menu_widescreenDisplayIndex')) style += style_widescreenDisplayIndex;
-        if (menu_value('menu_widescreenDisplayQuestion') && location.pathname.indexOf('/question/') > -1) style += style_widescreenDisplayQuestion;
-        if (menu_value('menu_widescreenDisplaySearch') && (location.pathname === '/search' || location.pathname.indexOf('/club/') > -1 || location.pathname.indexOf('/topic/') > -1)) style += style_widescreenDisplaySearch;
-        if (menu_value('menu_widescreenDisplayCollection') && location.pathname.indexOf('/collection/') > -1) style += style_widescreenDisplayCollection;
-        if (menu_value('menu_widescreenDisplayPost') && location.hostname.indexOf('zhuanlan') > -1 && (location.pathname.indexOf('/edit') === -1 || location.pathname.indexOf('/write') === -1)) style += style_widescreenDisplayPost;
-        if (menu_value('menu_widescreenDisplayPeople') && location.pathname.indexOf('/people/') > -1) style += style_widescreenDisplayPeople;
+        // 只给当前页面启用宽屏，返回或站内跳转时移除上一页的规则。
+        let wide = '';
+        if (home && menu_value('menu_widescreenDisplayIndex')) wide = style_widescreenDisplayIndex;
+        if (path.startsWith('/question/') && menu_value('menu_widescreenDisplayQuestion')) wide = style_widescreenDisplayQuestion;
+        if ((path === '/search' || path.startsWith('/club/') || path.startsWith('/topic/')) && menu_value('menu_widescreenDisplaySearch')) wide = style_widescreenDisplaySearch;
+        if (path.startsWith('/collection/') && menu_value('menu_widescreenDisplayCollection')) wide = style_widescreenDisplayCollection;
+        if (location.hostname === 'zhuanlan.zhihu.com' && /^\/p\/\d+\/?$/.test(path) && menu_value('menu_widescreenDisplayPost')) wide = style_widescreenDisplayPost;
+        if (path.startsWith('/people/') && menu_value('menu_widescreenDisplayPeople')) wide = style_widescreenDisplayPeople;
+        if (wide) style += style_wide + wide;
 
         // 调整图片最大高度
         if (menu_value('menu_picHeight')) style += style_4;
         // 隐藏文章开头大图
         if (menu_value('menu_postimg')) style += style_2;
 
-        if (document.lastChild) {
-            document.lastChild.appendChild(style_Add).textContent = style;
-        } else { // 避免网站加载速度太慢的备用措施
-            let timer1 = setInterval(function(){ // 每 10 毫秒检查一下 html 是否已存在
-                if (document.lastChild) {
-                    clearInterval(timer1); // 取消定时器
-                    document.lastChild.appendChild(style_Add).textContent = style;
-                }
-            });
-        }
+        const id = 'userscripts-zhihu-beautification';
+        const sheet = document.getElementById(id) || document.createElement('style');
+        sheet.id = id;
+        if (sheet.textContent !== style) sheet.textContent = style;
+        if (!sheet.isConnected) document.documentElement.appendChild(sheet);
     }
 
     function hideTitle() {
-        // 获取需要控制的元素
-        const floatingElement = document.getElementsByTagName('header')[0];
-        let beforeScrollTop = document.documentElement.scrollTop || document.body.scrollTop,
-            scrollTop = document.documentElement.scrollTop || window.pageYOffset || document.body.scrollTop,
-            scrollHeight = window.innerHeight || document.documentElement.clientHeight
-
-        window.addEventListener('scroll', function (e) {
-            var afterScrollTop = document.documentElement.scrollTop || document.body.scrollTop,
-                delta = afterScrollTop - beforeScrollTop;
-            //console.log(delta,floatingElement)
-            if (delta == 0) return false;
-            if (delta > 0) {// 向下滚动 隐藏
-                floatingElement.hidden = true;
-            } else {
-                // 向上滚动 显示
-                floatingElement.hidden = false;
-            }
-            beforeScrollTop = afterScrollTop;
-        }, false);
+        let previous = window.scrollY;
+        window.addEventListener('scroll', () => {
+            const current = window.scrollY;
+            if (previous === current) return;
+            const header = document.querySelector('header.AppHeader, #root header');
+            if (header) header.hidden = current > previous;
+            previous = current;
+        }, {passive: true});
     }
 
     // 获取知乎 Cookie 中的主题类型
@@ -546,12 +548,12 @@ html {filter: brightness(65%) sepia(30%) !important; background-image: url();}
         switch(theme) {
             case 'light':
                 document.cookie='themeApp=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; domain=.zhihu.com';
-                document.lastChild.setAttribute('data-theme', 'light');
+                document.documentElement.setAttribute('data-theme', 'light');
                 location.reload(); // 刷新网页
                 break;
             case 'dark':
                 document.cookie='themeApp=dark; expires=Thu, 18 Dec 2031 12:00:00 GMT; path=/; domain=.zhihu.com';
-                document.lastChild.setAttribute('data-theme', 'dark');
+                document.documentElement.setAttribute('data-theme', 'dark');
                 if (GM_getValue('menu_darkMode')) location.reload(); // 刷新网页
                 break;
         }
