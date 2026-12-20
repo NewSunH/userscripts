@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         知乎美化
 // @name:zh-CN   知乎美化（自用）
-// @version      1.5.28
+// @version      1.5.29
 // @author       NewSunH
-// @description  宽屏显示、暗黑模式（4种）、暗黑模式跟随浏览器、隐藏看山浮窗和左侧导航、屏蔽首页活动广告、隐藏文章开头大图、调整图片最大高度、向下翻时自动隐藏顶栏
+// @description  宽屏显示、暗黑模式（4种）、暗黑模式跟随浏览器、隐藏看山浮窗和左侧导航、屏蔽首页、回答页和文章页广告、隐藏文章开头大图、调整图片最大高度、向下翻时自动隐藏顶栏
 // @match        *://www.zhihu.com/*
 // @match        *://zhuanlan.zhihu.com/*
 // @exclude      https://www.zhihu.com/signin*
@@ -31,6 +31,7 @@
 // 2026-12-20 统一回答和专栏的阅读样式，适配专栏新版正文容器。
 // 2026-12-20 新增看山浮窗和左侧导航显示开关，默认均关闭。
 // 2026-12-20 作者和命名空间改为 NewSunH，由 NewSunH 独立维护此 fork。
+// 2026-12-20 调亮新版顶栏、问题话题和评论输入区，隐藏回答与文章下方的推广卡片。
 
 (function() {
     'use strict';
@@ -230,7 +231,10 @@
         let style = `/* 屏蔽登录提示（问题页中间的元素） */
 .Question-mainColumnLogin {display: none !important;}
 /* 屏蔽回答页/首页广告 */
-.Pc-card.Card, .Pc-Business-Card-PcTopFeedBanner {display: none !important;}
+.Pc-card.Card, .Pc-Business-Card-PcTopFeedBanner, .Pc-feedAd-container {display: none !important;}
+/* 回答与「更多回答」之间、文章末尾的推广位。隐藏外框以一并去掉占位和边距。 */
+.pc-article-answer, .pc-article-answer-big-img, .pc-article-answer-text-chain,
+.pc-ylh-ad-shell, .Banner-adsense {display: none !important;}
 /* 屏蔽文章页推荐文章 */
 .Recommendations-Main {display: none !important;}
 /* 解除盐选内容选中复制限制 */
@@ -243,6 +247,12 @@ div[class*="ManuscriptIntro-root-"] {user-select: auto !important;}
 :is(.TopstoryItem, .Question-mainColumn, .SearchMain) .ContentItem-actions:is(.is-fixed, .is-fixed *) {
     box-sizing: border-box !important;
     margin-inline: 0 !important;
+}
+/* 吸底评论框紧邻列表末尾的定位元素，原生 20px 负边距在窄窗口会超出卡片。 */
+.Comments-container > div > div:has(+ div:last-child:empty):has(.InputLike, [contenteditable="true"], textarea) {
+    --zh-comment-inset: min(20px, var(--zhc-padding-horizontal, 20px));
+    margin-inline: calc(-1 * var(--zh-comment-inset)) !important;
+    padding-inline: var(--zh-comment-inset) !important;
 }
 `,
             style_hideKanshan = `/* 知乎增强可能把收起按钮放进同一容器，并复制看山按钮的类名。 */
@@ -445,6 +455,23 @@ html[data-theme=dark] .Highlight em {color: #c33c39 !important;}
 
 /* 背景颜色 - 网页 */
 html[data-theme=dark] body, html[data-theme=dark] .Select-option:focus {background: #22272E !important;}
+/* 新版顶栏和吸底评论框使用知乎的深色底，改为与卡片一致。 */
+html[data-theme=dark] :is(.LeanAppHeaderBar, .Comments-container) {
+    --GBK99A: var(--zh-read-card, #2d333b);
+}
+html[data-theme=dark] .LeanAppHeaderBar,
+html[data-theme=dark] .Comments-container > div > div:has(.InputLike, [contenteditable="true"], textarea) {
+    background-color: var(--zh-read-card, #2d333b) !important;
+}
+/* 仅调整问题标题上方的话题，不影响编辑器、用户名等其他标签。 */
+html[data-theme=dark] .QuestionHeader-topics .Tag {
+    background-color: #354150 !important;
+    color: #c1d4e9 !important;
+}
+html[data-theme=dark] .QuestionHeader-topics .Tag:is(:hover, :focus-within) {
+    background-color: #42546a !important;
+}
+html[data-theme=dark] .QuestionHeader-topics .Tag .TopicLink {color: inherit !important;}
 /* 背景颜色 - 问题 */
 html[data-theme=dark] .AppHeader, html[data-theme=dark] .QuestionHeader, html[data-theme=dark] .QuestionHeader-footer, html[data-theme=dark] .EmoticonsFooter-item--selected, html[data-theme=dark] .Card, html[data-theme=dark] .Question-mainColumn .Card .Sticky.is-bottom, html[data-theme=dark] .ContentItem-actions, html[data-theme=dark] .MoreAnswers .List-headerText, html[data-theme=dark] .CommentsV2-withPagination, html[data-theme=dark] .Topbar, html[data-theme=dark] .CommentsV2-footer, html[data-theme=dark] .CommentEditorV2-inputWrap--active, html[data-theme=dark] .InputLike, html[data-theme=dark] .InputLike + div div, html[data-theme=dark] .Popover-content, html[data-theme=dark] .Notifications-footer, html[data-theme=dark] .Messages-footer, html[data-theme=dark] .Modal-inner, html[data-theme=dark] .Emoticons, html[data-theme=dark] .EmoticonsFooter, html[data-theme=dark] .SearchTabs, html[data-theme=dark] .Popover-arrow:after, html[data-theme=dark] .CommentEditorV2-inputWrap, html[data-theme=dark] .ProfileHeader-wrapper, html[data-theme=dark] .UserCover, html[data-theme=dark] .AnswerForm-footer, html[data-theme=dark] .Editable-toolbar, html[data-theme=dark] .AnswerForm-fullscreenContent .Editable-toolbar, html[data-theme=dark] .KfeCollection-PcCollegeCard-wrapper, html[data-theme=dark] .KfeCollection-PcCollegeCard-root, html[data-theme=dark] .HotItem, html[data-theme=dark] .HotList, html[data-theme=dark] .HotListNavEditPad, html[data-theme=dark] .QuestionWaiting-typesTopper, html[data-theme=dark] .QuestionWaiting-types, html[data-theme=dark] .PostItem, html[data-theme=dark] .ClubSideBar section, html[data-theme=dark] .SearchSubTabs, html[data-theme=dark] .Club-SearchPosts-Content, html[data-theme=dark] .Club-content, html[data-theme=dark] .ClubJoinOrCheckinButton, html[data-theme=dark] .ClubEdit, html[data-theme=dark] .CornerButton, html[data-theme=dark] .Notifications-Section-header, html[data-theme=dark] .NotificationList, .NotificationList-Item.NotificationList-Item:after, .NotificationList-DateSplit.NotificationList-DateSplit:after, html[data-theme=dark] .Chat, .ChatUserListItem:after, .ChatListGroup-SectionTitle--bottomBorder:after, html[data-theme=dark] .ActionMenu, .ChatSideBar-Search--active, html[data-theme=dark] .ChatSideBar-Search-ResultListWrap, html[data-theme=dark] .QuestionMainDivider-inner, html[data-theme=dark] .Topic-bar, html[data-theme=dark] .AnnotationTag, html[data-theme=dark] .HoverCard, html[data-theme=dark] .HoverCard-loading, html[data-theme=dark] .ExploreSpecialCard, html[data-theme=dark] .ExploreHomePage-ContentSection-moreButton a, html[data-theme=dark] .ExploreRoundtableCard, html[data-theme=dark] .ExploreCollectionCard, html[data-theme=dark] .ExploreColumnCard, html[data-theme=dark] .RichText .lazy[data-lazy-status], html[data-theme=dark] #TopstoryContent > div:first-child, html[data-theme=dark] .Topstory-newUserFollowCountPanel, html[data-theme=dark] .AnswerForm-fullscreenContent .RichText, html[data-theme=dark] .Club-Search-Content, html[data-theme=dark] .WriteIndexLayout .Sticky {background: #2D333B !important;}
 html[data-theme=dark] .CommentListV2-header-divider, html[data-theme=dark] .CommentsV2-openComment-divider, html[data-theme=dark] .AnswerForm-fullscreenScroller, html[data-theme=dark] .HotListNav-item, html[data-theme=dark] .AutoInviteItem-wrapper--desktop, html[data-theme=dark] .ExploreSpecialCard-contentTag, html[data-theme=dark] .ExploreCollectionCard-contentTypeTag, html[data-theme=dark] .Reward-TipjarDialog-tagLine, html[data-theme=dark] .AnswerForm-footer.useNewEditorSetting > div, html[data-theme=dark] .AnswerForm-fullscreenContent > div:first-child, html[data-theme=dark] .Editable-toolbar button:hover, html[data-theme=dark] .AuthorInfo.AnswerAdd-info + div {background-color: #222933 !important;}
