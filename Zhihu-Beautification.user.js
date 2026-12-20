@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         知乎美化
 // @name:zh-CN   知乎美化（自用）
-// @version      1.5.25
+// @version      1.5.26
 // @author       X.I.U
 // @description  宽屏显示、暗黑模式（4种）、暗黑模式跟随浏览器、屏蔽首页活动广告、隐藏文章开头大图、调整图片最大高度、向下翻时自动隐藏顶栏
 // @match        *://www.zhihu.com/*
@@ -28,6 +28,7 @@
 // Fork 自 X.I.U 的 https://github.com/XIU2/UserScript/blob/8ef9d3eb59974a9341ebf1b76a5f655ad266ec23/Zhihu-Beautification.user.js
 // 2026-12-20 适配新版宽屏和站内跳转，保留原版安装标识，改由 NewSunH/userscripts 更新。
 // 2026-12-20 宽屏改为按窗口比例调整，修复首页卡片与操作栏的间距。
+// 2026-12-20 统一回答和专栏的阅读样式，适配专栏新版正文容器。
 
 (function() {
     'use strict';
@@ -45,7 +46,7 @@
         ['menu_widescreenDisplayQuestion', '问题页', '宽屏显示', true],
         ['menu_widescreenDisplaySearch', '搜索页、话题页', '宽屏显示', true],
         ['menu_widescreenDisplayCollection', '收藏页', '宽屏显示', true],
-        ['menu_widescreenDisplayPost', '文章页(暂不可用)', '宽屏显示', true],
+        ['menu_widescreenDisplayPost', '文章页', '宽屏显示', true],
         ['menu_widescreenDisplayPeople', '用户主页', '用户主页', true],
         [widthKey, '正文宽度', `正文占窗口宽度（默认 ${defaultPercent}%）`, defaultPercent],
         ['menu_darkMode', '暗黑模式', '暗黑模式', true],
@@ -224,7 +225,7 @@
 /* 解除盐选内容选中复制限制 */
 div[class*="ManuscriptIntro-root-"] {user-select: auto !important;}
 /* 新版布局将正文的水平内边距清零。只在内容列恢复，避免改动外框宽度。 */
-.Topstory-mainColumn, .Question-mainColumn, .SearchMain, .CollectionsDetailPage-mainColumn, .Profile-mainColumn {
+.Topstory-mainColumn, .Question-mainColumn, .Post-content:not(.Post-content-mobile), .SearchMain, .CollectionsDetailPage-mainColumn, .Profile-mainColumn {
     --zhc-padding-horizontal: clamp(16px, 1.5vw, 28px) !important;
 }
 /* 吸底栏的宽度由知乎指定，内边距必须包含在该宽度内。 */
@@ -308,11 +309,87 @@ html[data-theme=light] .AppHeader-notifications:not([aria-label=通知])>div:fir
 .CollectionsDetailPage-mainColumn+div {display: none !important;}
 .CollectionsDetailPage {width: var(--container-main-column-width) !important;}
 `,
-            style_widescreenDisplayPost = `/* 宽屏显示 - 文章页 */
-.Post-content {min-width: auto !important;}
-.Post-SideActions {left: calc(10vw) !important;}
+            style_widescreenDisplayPost = `/* 新专栏与回答共用站点的主栏宽度变量，兼容旧版双栏容器。 */
+.Post-content {min-width: 0 !important;}
+.Post-content > div:has(> div > div > article.Post-Main),
+.Post-Row-Content {
+    box-sizing: border-box;
+    width: var(--container-width) !important;
+    max-width: 100% !important;
+    margin-inline: auto !important;
+    padding-inline: 0 !important;
+}
 .Post-Row-Content-right {display: none !important;}
-.Post-Row-Content, .Post-Row-Content-left, .RichContent-actions {width: var(--container-main-column-width) !important;}
+.Post-Row-Content-left, .Post-content div:has(> div > article.Post-Main) {
+    box-sizing: border-box;
+    width: 100% !important;
+    min-width: 0;
+    max-width: none !important;
+}
+`,
+            style_reading = `/* 回答和文章只共用阅读区样式，不改变折叠摘要、评论或编辑器。 */
+:root {
+    --zh-read-page: #f4f6f9;
+    --zh-read-card: #fff;
+    --zh-read-text: #191b1f;
+    --zh-read-link: #09408e;
+    --zh-read-code: #f8f8fa;
+    --zh-read-muted: #535861;
+}
+html[data-theme=dark] {
+    --zh-read-page: #22272e;
+    --zh-read-card: #2d333b;
+    --zh-read-text: #adbac7;
+    --zh-read-link: #79b8ff;
+    --zh-read-code: #22272e;
+    --zh-read-muted: #96a5b5;
+}
+/* 专栏有两层外框。外层给导航留空，内层对应回答卡片。 */
+body, .Post-content {background-color: var(--zh-read-page) !important;}
+.Post-content div:has(> div > article.Post-Main) {background: transparent !important;}
+.Post-content:not(.Post-content-mobile) div:has(> article.Post-Main) {
+    box-sizing: border-box;
+    padding-inline: var(--zhc-padding-horizontal) !important;
+    background: var(--zh-read-card) !important;
+    border-radius: 2px;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 10%);
+}
+.Question-mainColumn .AnswerCard, .Post-Main,
+:is(.Post-Main, .Question-mainColumn .AnswerItem) :is(.RichContent-actions, .ContentItem-actions) {
+    background-color: var(--zh-read-card) !important;
+}
+.Post-Main, .Question-mainColumn .AnswerItem {font-family: var(--zFontSansSerif, sans-serif);}
+.Post-Main .Post-Title, .QuestionPage .QuestionHeader-title {
+    color: var(--zh-read-text) !important;
+    font-size: 22px !important;
+    line-height: 32px !important;
+}
+:is(.Post-Header, .Question-mainColumn .AnswerItem .ContentItem-meta) .AuthorInfo-name {
+    color: var(--zh-read-text) !important;
+    font-size: 16px;
+    line-height: 1.5;
+}
+:is(.Post-Main, .Question-mainColumn .AnswerItem) :is(.ContentItem-time, .ContentItem-actions) {
+    color: var(--zh-read-muted) !important;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.5;
+}
+.Question-mainColumn .AnswerItem .RichContent:not(.is-collapsed) .RichContent-inner {margin-top: 16px;}
+:is(.Post-Main .Post-RichText, .Question-mainColumn .AnswerItem .RichContent:not(.is-collapsed) .RichContent-inner .RichText).ztext {
+    display: block;
+    color: var(--zh-read-text) !important;
+    font-size: 16px !important;
+    line-height: 1.6 !important;
+    --MapLink: var(--zh-read-link);
+    --GBK10A: var(--zh-read-code);
+}
+/* 保留知乎计算的吸底位置和窄屏全宽布局，只将桌面按钮对齐正文。 */
+@media (width > 690px) {
+    .Post-Main .RichContent-actions .ContentItem-actions {
+        padding-inline: var(--zhc-padding-horizontal) !important;
+    }
+}
 `,
             style_widescreenDisplayPeople = `/* 宽屏显示 - 用户主页 */
 .Profile-mainColumn {width: 100% !important;}
@@ -353,7 +430,6 @@ html[data-theme=dark] .ztext blockquote {color: #768390 !important;border-left: 
 
 /* 背景颜色 - 卡片 */
 html[data-theme=dark] .MCNLinkCard, html[data-theme=dark] .LinkCard-content, html[data-theme=dark] .ZVideoLinkCard-info {background-color: #22272e !important;}
-html[data-theme=dark] .Post-content .MCNLinkCard, html[data-theme=dark] .Post-content .LinkCard-content, html[data-theme=dark] .Post-content .ZVideoLinkCard-info {background-color: #2D333B !important;}
 html[data-theme=dark] .LinkCard-backdrop {background-image: url() !important;}
 
 /* 背景颜色 - 头像 */
@@ -424,7 +500,7 @@ html {scrollbar-width: thin; scrollbar-color: #3f4752 #22272e;}
 .MessagesBox, .Messages-list, .PushNotifications-list, .CommentListV2, .ChatListGroup-SectionContent, .ChatSideBar-Search-ResultListWrap {scrollbar-width: thin; scrollbar-color: #3f4752 #2D333B;}
 
 /* 背景颜色 - 专栏/文章 */
-html[data-theme=dark] .WhiteBg-body, html[data-theme=dark] .Post-content, html[data-theme=dark] .Post-Row-Content .Post-Row-Content-left {background: #22272E !important;}
+html[data-theme=dark] .WhiteBg-body, html[data-theme=dark] .Post-content {background: #22272E !important;}
 html[data-theme=dark] .ColumnPageHeader, html[data-theme=dark] .BottomInfo {background: #1c2129 !important;}
 
 /* 按钮颜色 */
@@ -536,7 +612,10 @@ html {filter: brightness(65%) sepia(30%) !important; background-image: url();}
 
         const path = location.pathname;
         const home = location.hostname === 'www.zhihu.com' && ['/', '/index', '/hot', '/follow'].includes(path);
+        const post = location.hostname === 'zhuanlan.zhihu.com' && /^\/p\/\d+\/?$/.test(path);
+        const question = location.hostname === 'www.zhihu.com' && /^\/question\/\d+(?:\/answer\/\d+)?\/?$/.test(path);
         if (home) style += style_index;
+        if (post || question) style += style_reading;
         if (menu_value('menu_darkMode') && menu_value('menu_darkModeType') === 1 && (path.startsWith('/special/') || path.startsWith('/pub/'))) style += style_darkMode_2 + 'video {filter: invert(1) !important;}';
 
         // 只给当前页面启用宽屏，返回或站内跳转时移除上一页的规则。
@@ -545,7 +624,7 @@ html {filter: brightness(65%) sepia(30%) !important; background-image: url();}
         if (path.startsWith('/question/') && menu_value('menu_widescreenDisplayQuestion')) wide = style_widescreenDisplayQuestion;
         if ((path === '/search' || path.startsWith('/club/') || path.startsWith('/topic/')) && menu_value('menu_widescreenDisplaySearch')) wide = style_widescreenDisplaySearch;
         if (path.startsWith('/collection/') && menu_value('menu_widescreenDisplayCollection')) wide = style_widescreenDisplayCollection;
-        if (location.hostname === 'zhuanlan.zhihu.com' && /^\/p\/\d+\/?$/.test(path) && menu_value('menu_widescreenDisplayPost')) wide = style_widescreenDisplayPost;
+        if (post && menu_value('menu_widescreenDisplayPost')) wide = style_widescreenDisplayPost;
         if (path.startsWith('/people/') && menu_value('menu_widescreenDisplayPeople')) wide = style_widescreenDisplayPeople;
         if (wide) style += style_wide + wide;
 
@@ -566,7 +645,7 @@ html {filter: brightness(65%) sepia(30%) !important; background-image: url();}
         window.addEventListener('scroll', () => {
             const current = window.scrollY;
             if (previous === current) return;
-            const header = document.querySelector('header.AppHeader, #root header');
+            const header = document.querySelector('header.AppHeader, #root header:not(article header)');
             if (header) header.hidden = current > previous;
             previous = current;
         }, {passive: true});
