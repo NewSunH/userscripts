@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         知乎美化
+// @name         知乎美化（自用）
 // @version      1.5.24
 // @author       X.I.U
 // @description  宽屏显示、暗黑模式（4种）、暗黑模式跟随浏览器、屏蔽首页活动广告、隐藏文章开头大图、调整图片最大高度、向下翻时自动隐藏顶栏
@@ -17,10 +17,12 @@
 // @sandbox      JavaScript
 // @license      GPL-3.0 License
 // @run-at       document-start
-// @namespace    https://greasyfork.org/scripts/412212
-// @supportURL   https://github.com/XIU2/UserScript
+// @namespace    local.userscripts
 // @homepageURL  https://github.com/XIU2/UserScript
 // ==/UserScript==
+
+// Fork 自 X.I.U 的 https://github.com/XIU2/UserScript/blob/8ef9d3eb59974a9341ebf1b76a5f655ad266ec23/Zhihu-Beautification.user.js
+// 2026-12-20 使用独立的脚本名和命名空间。
 
 (function() {
     'use strict';
