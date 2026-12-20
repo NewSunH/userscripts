@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         知乎美化
 // @name:zh-CN   知乎美化（自用）
-// @version      1.5.26
+// @version      1.5.27
 // @author       X.I.U
-// @description  宽屏显示、暗黑模式（4种）、暗黑模式跟随浏览器、屏蔽首页活动广告、隐藏文章开头大图、调整图片最大高度、向下翻时自动隐藏顶栏
+// @description  宽屏显示、暗黑模式（4种）、暗黑模式跟随浏览器、隐藏看山浮窗和左侧导航、屏蔽首页活动广告、隐藏文章开头大图、调整图片最大高度、向下翻时自动隐藏顶栏
 // @match        *://www.zhihu.com/*
 // @match        *://zhuanlan.zhihu.com/*
 // @exclude      https://www.zhihu.com/signin*
@@ -29,6 +29,7 @@
 // 2026-12-20 适配新版宽屏和站内跳转，保留原版安装标识，改由 NewSunH/userscripts 更新。
 // 2026-12-20 宽屏改为按窗口比例调整，修复首页卡片与操作栏的间距。
 // 2026-12-20 统一回答和专栏的阅读样式，适配专栏新版正文容器。
+// 2026-12-20 新增看山浮窗和左侧导航显示开关，默认均关闭。
 
 (function() {
     'use strict';
@@ -49,6 +50,8 @@
         ['menu_widescreenDisplayPost', '文章页', '宽屏显示', true],
         ['menu_widescreenDisplayPeople', '用户主页', '用户主页', true],
         [widthKey, '正文宽度', `正文占窗口宽度（默认 ${defaultPercent}%）`, defaultPercent],
+        ['menu_showKanshan', '显示右下角看山（Hi）浮窗', '看山浮窗', false],
+        ['menu_showSideNav', '显示左侧导航栏', '左侧导航栏', false],
         ['menu_darkMode', '暗黑模式', '暗黑模式', true],
         ['menu_darkModeType', '暗黑模式切换（1~4）', '暗黑模式切换', 1],
         ['menu_darkModeAuto', '暗黑模式跟随浏览器', '暗黑模式跟随浏览器', true],
@@ -68,26 +71,27 @@
 
     // 注册脚本菜单
     function registerMenuCommand() {
-        if (menu_ID.length > menu_ALL.length){ // 如果菜单ID数组多于菜单数组，说明不是首次添加菜单，需要卸载所有脚本菜单
-            for (let i=0;i<menu_ID.length;i++){
-                GM_unregisterMenuCommand(menu_ID[i]);
-            }
+        for (const id of menu_ID.splice(0)) GM_unregisterMenuCommand(id);
+        function register(label, callback) {
+            menu_ID.push(GM_registerMenuCommand(label, callback));
         }
-        for (let i=0;i<menu_ALL.length;i++){ // 循环注册脚本菜单
-            menu_ALL[i][3] = GM_getValue(menu_ALL[i][0]);
-            if (menu_ALL[i][0] === 'menu_darkModeType') {
-                if (menu_ALL[i][3] > 4){ // 避免在减少 raw 数组后，用户储存的数据大于数组而报错
-                    menu_ALL[i][3] = 1;
-                    GM_setValue('menu_darkModeType', menu_ALL[i][3]);
+        for (const menu of menu_ALL) {
+            const [key, label, tips] = menu;
+            menu[3] = GM_getValue(key);
+            if (key === 'menu_darkModeType') {
+                if (menu[3] > 4) {
+                    menu[3] = 1;
+                    GM_setValue(key, menu[3]);
                 }
-                menu_ID[i] = GM_registerMenuCommand(`${menu_num(menu_ALL[i][3])} ${menu_ALL[i][1]}`, function(){menu_toggle(`${menu_ALL[i][3]}`,`${menu_ALL[i][0]}`)});
-            } else if (menu_ALL[i][0] === 'menu_widescreenDisplay'){
-                    GM_registerMenuCommand(`#️⃣ ${menu_ALL[i][1]}`, function(){menu_setting('checkbox', menu_ALL[i][1], menu_ALL[i][2], true, [menu_ALL[i+1], menu_ALL[i+2], menu_ALL[i+3], menu_ALL[i+4], menu_ALL[i+5], menu_ALL[i+6], menu_ALL[i+7]])});
-            } else if (menu_ALL[i][0].indexOf('menu_widescreenDisplay') === -1) {
-                menu_ID[i] = GM_registerMenuCommand(`${menu_ALL[i][3]?'✅':'❌'} ${menu_ALL[i][1]}`, function(){menu_switch(`${menu_ALL[i][3]}`,`${menu_ALL[i][0]}`,`${menu_ALL[i][2]}`)});
+                register(`${menu_num(menu[3])} ${label}`, () => menu_toggle(menu[3], key));
+            } else if (key === 'menu_widescreenDisplay') {
+                const options = menu_ALL.filter(([name]) => name !== key && name.startsWith(key));
+                register(`#️⃣ ${label}`, () => menu_setting('checkbox', label, tips, true, options));
+            } else if (!key.startsWith('menu_widescreenDisplay')) {
+                register(`${menu[3] ? '✅' : '❌'} ${label}`, () => menu_switch(menu[3], key, tips));
             }
         }
-        menu_ID[menu_ID.length] = GM_registerMenuCommand('💬 反馈 & 建议', function () {window.GM_openInTab('https://github.com/NewSunH/userscripts/issues', {active: true,insert: true,setParent: true});});
+        register('💬 反馈 & 建议', () => window.GM_openInTab('https://github.com/NewSunH/userscripts/issues', {active: true,insert: true,setParent: true}));
     }
 
     // 切换暗黑模式
@@ -117,7 +121,13 @@
 
     // 菜单开关
     function menu_switch(menu_status, Name, Tips) {
-        if (menu_status == 'true'){
+        if (Name === 'menu_showKanshan' || Name === 'menu_showSideNav') {
+            GM_setValue(Name, !menu_status);
+            registerMenuCommand();
+            addStyle();
+            return;
+        }
+        if (menu_status) {
             GM_setValue(`${Name}`, false);
 
             if (Name === 'menu_darkMode') { // 暗黑模式
@@ -232,6 +242,20 @@ div[class*="ManuscriptIntro-root-"] {user-select: auto !important;}
 :is(.TopstoryItem, .Question-mainColumn, .SearchMain) .ContentItem-actions:is(.is-fixed, .is-fixed *) {
     box-sizing: border-box !important;
     margin-inline: 0 !important;
+}
+`,
+            style_hideKanshan = `/* 知乎增强可能把收起按钮放进同一容器，并复制看山按钮的类名。 */
+.CornerAnimayedFlex--kanshanEntry:not(:has(#collapsed-button)),
+.KanshanCornerButton:not(#collapsed-button),
+.CornerButton[aria-label="看山"] {display: none !important;}
+`,
+            style_hideSideNav = `/* 左侧导航与主栏是同级元素，右栏即使不可见仍保留在主栏中。 */
+aside:has(nav):has(~ div > aside[data-tshape-right-sidebar]),
+aside:has(nav a[href*="column-square"]):has(nav a[href*="ring-feeds"]) {display: none !important;}
+:root:has(aside[data-tshape-right-sidebar]) {--sidenav-width: 0px !important;}
+/* 顶栏两侧各有 40px 留白，剩余空间不足时为左侧标志预留最多 80px。 */
+:root:has(aside[data-tshape-right-sidebar]) .LeanAppHeaderBar {
+    --sidenav-width: clamp(0px, var(--container-width) + 240px - 100vw, 80px);
 }
 `,
             style_index = `/* 屏蔽首页广告 */
@@ -614,6 +638,8 @@ html {filter: brightness(65%) sepia(30%) !important; background-image: url();}
         const home = location.hostname === 'www.zhihu.com' && ['/', '/index', '/hot', '/follow'].includes(path);
         const post = location.hostname === 'zhuanlan.zhihu.com' && /^\/p\/\d+\/?$/.test(path);
         const question = location.hostname === 'www.zhihu.com' && /^\/question\/\d+(?:\/answer\/\d+)?\/?$/.test(path);
+        if (!menu_value('menu_showKanshan')) style += style_hideKanshan;
+        if (!menu_value('menu_showSideNav')) style += style_hideSideNav;
         if (home) style += style_index;
         if (post || question) style += style_reading;
         if (menu_value('menu_darkMode') && menu_value('menu_darkModeType') === 1 && (path.startsWith('/special/') || path.startsWith('/pub/'))) style += style_darkMode_2 + 'video {filter: invert(1) !important;}';
