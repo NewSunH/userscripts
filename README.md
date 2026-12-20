@@ -7,6 +7,8 @@
 | [知乎美化](./Zhihu-Beautification.user.js) | [安装知乎美化](https://raw.githubusercontent.com/NewSunH/userscripts/main/Zhihu-Beautification.user.js) | 1.5.24 |
 | [知乎增强](./Zhihu-Enhanced.user.js) | [安装知乎增强](https://raw.githubusercontent.com/NewSunH/userscripts/main/Zhihu-Enhanced.user.js) | 2.3.32 |
 
+知乎美化的正文栏默认占浏览器窗口宽度的 **60%**。可在脚本菜单的「宽屏显示」中调整比例，窗口变窄时正文会为导航和页边距留出空间。首次从像素版升级时，旧的固定宽度不会覆盖新比例。
+
 ## 从原版切换
 
 两个脚本沿用原版的 `@name` 和 `@namespace`。在安装了 Violentmonkey 的浏览器中，分别打开上面的安装链接，确认更新后刷新知乎。无需先卸载原版，已有脚本设置会保留。如果管理器提示新建脚本，请先核对旧版的名称和命名空间，避免同时运行两份。

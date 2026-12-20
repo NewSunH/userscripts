@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         知乎美化
 // @name:zh-CN   知乎美化（自用）
-// @version      1.5.24.2
+// @version      1.5.25
 // @author       X.I.U
 // @description  宽屏显示、暗黑模式（4种）、暗黑模式跟随浏览器、屏蔽首页活动广告、隐藏文章开头大图、调整图片最大高度、向下翻时自动隐藏顶栏
 // @match        *://www.zhihu.com/*
@@ -27,10 +27,18 @@
 
 // Fork 自 X.I.U 的 https://github.com/XIU2/UserScript/blob/8ef9d3eb59974a9341ebf1b76a5f655ad266ec23/Zhihu-Beautification.user.js
 // 2026-12-20 适配新版宽屏和站内跳转，保留原版安装标识，改由 NewSunH/userscripts 更新。
+// 2026-12-20 宽屏改为按窗口比例调整，修复首页卡片与操作栏的间距。
 
 (function() {
     'use strict';
-    const defaultWidth = 1500;
+    // 与旧版像素设置分开存储，升级时不把 1000、1500 等像素值当作百分比。
+    const widthKey = 'menu_widescreenDisplayPercent';
+    const defaultPercent = 60;
+    function widthPercent(value) {
+        const n = Number(value);
+        return Number.isInteger(n) && n >= 1 && n <= 100 ? n : defaultPercent;
+    }
+
     var menu_ALL = [
         ['menu_widescreenDisplay', '宽屏显示', '勾选 = 该页面开启宽屏显示（刷新后查看效果）', ''],
         ['menu_widescreenDisplayIndex', '首页', '宽屏显示', true],
@@ -39,7 +47,7 @@
         ['menu_widescreenDisplayCollection', '收藏页', '宽屏显示', true],
         ['menu_widescreenDisplayPost', '文章页(暂不可用)', '宽屏显示', true],
         ['menu_widescreenDisplayPeople', '用户主页', '用户主页', true],
-        ['menu_widescreenDisplayWidth', '宽屏宽度', `宽屏宽度 (默认 ${defaultWidth})`, String(defaultWidth)],
+        [widthKey, '正文宽度', `正文占窗口宽度（默认 ${defaultPercent}%）`, defaultPercent],
         ['menu_darkMode', '暗黑模式', '暗黑模式', true],
         ['menu_darkModeType', '暗黑模式切换（1~4）', '暗黑模式切换', 1],
         ['menu_darkModeAuto', '暗黑模式跟随浏览器', '暗黑模式跟随浏览器', true],
@@ -151,7 +159,7 @@
 .zhihuE_SettingRoot .zhihuE_SettingMain {padding: 10px 20px;border-radius: 0 0 3px 3px;}
 .zhihuE_SettingHeader span {float: right;cursor: pointer;}
 .zhihuE_SettingMain input {margin: 10px 6px 10px 0;vertical-align:middle;}
-.zhihuE_SettingMain input[type=text] {margin: 5px 6px 5px 0;padding-block: 0;}
+.zhihuE_SettingMain input[type=number] {width: 5em; margin: 5px 6px 5px 0;padding-block: 0;}
 .zhihuE_SettingMain input[name=zhihuE_Setting_Checkbox] {cursor: pointer;}
 .zhihuE_SettingMain label {margin-right: 20px;user-select: none;cursor: pointer;vertical-align:middle;}
 .zhihuE_SettingMain hr {border: 0.5px solid #f4f4f4;}
@@ -163,8 +171,8 @@
             <div class="zhihuE_SettingMain"><p>${tips}</p><hr>`
         if (line) _br = '<br>'
         for (let i=0; i<menu.length; i++) {
-            if (menu[i][0] === 'menu_widescreenDisplayWidth') {
-                _html += `<label>${menu[i][2]}：<input name="${menu[i][0]}" type="text" oninput="value=value.replace(/[^\\d]/g,'')" value="${GM_getValue(menu[i][0])}" style="width: 50px;"></label>${_br}`
+            if (menu[i][0] === widthKey) {
+                _html += `<label>${menu[i][2]} <input name="${widthKey}" type="number" min="1" max="100" step="1" value="${widthPercent(GM_getValue(widthKey))}">%</label>${_br}`
             } else if (GM_getValue(menu[i][0])) {
                 _html += `<label><input name="zhihuE_Setting_Checkbox" type="checkbox" value="${menu[i][0]}" checked="checked">${menu[i][1]}</label>${_br}`
             } else {
@@ -184,10 +192,13 @@
             doc.querySelectorAll('input[name=zhihuE_Setting_Checkbox]').forEach(function (checkBox) {
                 checkBox.addEventListener('click', function(){if (this.checked) {GM_setValue(this.value, true);} else {GM_setValue(this.value, false);}});
             })
-            // 输入框 变化事件
-            doc.querySelectorAll('input[type=text]').forEach(function (checkBox) {
-                checkBox.onchange = function(){GM_setValue(this.name, this.value);};
-            })
+            const input = doc.querySelector(`input[name="${widthKey}"]`);
+            input.onchange = () => {
+                const percent = widthPercent(input.value);
+                input.value = percent;
+                GM_setValue(widthKey, percent);
+                addStyle();
+            };
         }, 100)
     }
 
@@ -203,7 +214,7 @@
             observer.observe(document, {childList: true});
             return;
         }
-        const width = Number(GM_getValue('menu_widescreenDisplayWidth')) || defaultWidth;
+        const percent = widthPercent(GM_getValue(widthKey));
         let style = `/* 屏蔽登录提示（问题页中间的元素） */
 .Question-mainColumnLogin {display: none !important;}
 /* 屏蔽回答页/首页广告 */
@@ -212,11 +223,38 @@
 .Recommendations-Main {display: none !important;}
 /* 解除盐选内容选中复制限制 */
 div[class*="ManuscriptIntro-root-"] {user-select: auto !important;}
+/* 新版布局将正文的水平内边距清零。只在内容列恢复，避免改动外框宽度。 */
+.Topstory-mainColumn, .Question-mainColumn, .SearchMain, .CollectionsDetailPage-mainColumn, .Profile-mainColumn {
+    --zhc-padding-horizontal: clamp(16px, 1.5vw, 28px) !important;
+}
+/* 吸底栏的宽度由知乎指定，内边距必须包含在该宽度内。 */
+:is(.TopstoryItem, .Question-mainColumn, .SearchMain) .ContentItem-actions:is(.is-fixed, .is-fixed *) {
+    box-sizing: border-box !important;
+    margin-inline: 0 !important;
+}
 `,
             style_index = `/* 屏蔽首页广告 */
 .TopstoryItem--advertCard {display: none !important;}
 /* 屏蔽首页活动广告 */
-main.App-main > .Topstory > div:not(.Topstory-container) {display: none !important;}
+main.App-main > .Topstory > div:not(.Topstory-container):not(:has(.Topstory-mainColumn)) {display: none !important;}
+/* 推荐和关注卡片用的是外框的 padding 变量，需单独对齐到正文。 */
+.Topstory-mainColumn .TopstoryItem:not(.TopstoryItem-feedList) {
+    box-sizing: border-box;
+    padding-inline: var(--zhc-padding-horizontal) !important;
+}
+.TopstoryItem .ContentItem-title {margin-bottom: .55em !important;}
+.TopstoryItem .RichContent.is-collapsed .RichContent-cover:not(.RichContent-cover--mobile) {
+    margin-top: 0 !important;
+    max-width: 36%;
+}
+.TopstoryItem .RichContent.is-collapsed .RichContent-cover + .RichContent-inner {margin-top: 0 !important;}
+/* 常规操作栏与标题齐平，吸底时仍使用站点计算的宽度和偏移。 */
+.TopstoryItem .ContentItem-actions:not(.is-fixed, .is-fixed *) {
+    margin-inline: 0 !important;
+    padding-inline: 0 !important;
+    flex-wrap: wrap;
+    row-gap: .5em;
+}
 html[data-theme="light"] header.AppHeader {background-color: #ffffff !important; -webkit-box-shadow: 0 1px 3px rgba(18,18,18,.1) !important; box-shadow: 0 1px 3px rgba(18,18,18,.1) !important;}
 html[data-theme="light"] header.AppHeader a[aria-label="知乎"] svg {filter: invert(57%) sepia(71%) saturate(949%) hue-rotate(190deg) brightness(86%) contrast(188%) !important;}
 html[data-theme="light"] .AppHeader-TabsLink {color: #8590a6 !important; font-weight: normal !important;}
@@ -232,7 +270,7 @@ html[data-theme=light] .AppHeader-notifications:not([aria-label=通知])>div:fir
             `,
             style_wide = `/* 新版布局由外框、主栏、固定操作栏共用这些变量。 */
 :root {
-    --zhihu-wide-limit: min(${width}px, 100vw - 48px);
+    --zhihu-wide-limit: min(${percent}vw, 100vw - 48px);
     --container-main-column-width: var(--zhihu-wide-limit) !important;
     --container-width: calc(var(--zhihu-wide-limit) + 2 * var(--container-main-column-padding-x, 0px)) !important;
     --container-gap: 0px !important;
@@ -241,7 +279,7 @@ html[data-theme=light] .AppHeader-notifications:not([aria-label=通知])>div:fir
 /* 新版左侧导航和两侧各 40px 的安全区要保留，另预留滚动条。 */
 :root:has(aside[data-tshape-right-sidebar]) {
     --container-main-column-padding-x: 16px !important;
-    --zhihu-wide-limit: min(${width}px, 100vw - var(--sidenav-width, 0px) - 96px - 2 * var(--container-main-column-padding-x));
+    --zhihu-wide-limit: min(${percent}vw, 100vw - var(--sidenav-width, 0px) - 96px - 2 * var(--container-main-column-padding-x));
     --tshape-page-min-width: 0px !important;
 }
 [data-tshape-right-sidebar], [data-za-detail-view-path-module="RightSideBar"] {display: none !important;}
@@ -291,8 +329,6 @@ html[data-theme=light] .AppHeader-notifications:not([aria-label=通知])>div:fir
 .ztext .content_image, .ztext .origin_image, .GifPlayer img {max-height: 500px !important;width: auto !important;}
 `,
             style_darkMode_1 = `/* 暗黑模式（方案 1） */
-/* 首页工具条宽度 */
-html[data-theme=dark] .Card.TopstoryItem.TopstoryItem-isRecommend .ContentItem-actions, .Card.TopstoryItem.TopstoryItem-isFollow .ContentItem-actions {margin: 0 -16px -10px;}
 /* 右上角 通知/私信 红点颜色 */
 html[data-theme=dark] .AppHeader-notifications:not([aria-label=通知])>div:first-of-type, html[data-theme=dark] .AppHeader-messages:not([aria-label=私信])>div:first-of-type {color: #ffffff !important;border: 2px solid #2d333b !important;}
 /* 文字颜色 */
